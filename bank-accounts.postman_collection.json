@@ -1,0 +1,427 @@
+{
+  "info": {
+    "name": "Bank Accounts API",
+    "description": "CRUD para cuentas, movimientos y reporte de estado de cuenta",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",      "value": "http://localhost:8091/api" },
+    { "key": "numeroCuenta", "value": "" },
+    { "key": "movimientoId", "value": "" },
+    { "key": "clienteCode",  "value": "CLI001" }
+  ],
+  "item": [
+
+    {
+      "name": "Cuentas",
+      "item": [
+
+        {
+          "name": "POST /cuentas — Crear cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "var body = pm.response.json();",
+                  "pm.test('numeroCuenta presente', () => pm.expect(body.numeroCuenta).to.be.a('string'));",
+                  "pm.collectionVariables.set('numeroCuenta', body.numeroCuenta);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/cuentas",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoCuenta\": \"AHORROS\",\n  \"saldoInicial\": 1500.00,\n  \"estado\": true,\n  \"clienteCode\": \"{{clienteCode}}\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "GET /cuentas — Listar todas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Respuesta es arreglo', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuentas"
+          }
+        },
+
+        {
+          "name": "GET /cuentas?clienteCode — Filtrar por cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/cuentas?clienteCode={{clienteCode}}",
+              "query": [{ "key": "clienteCode", "value": "{{clienteCode}}" }]
+            }
+          }
+        },
+
+        {
+          "name": "GET /cuentas/:numeroCuenta — Buscar por número",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "var body = pm.response.json();",
+                  "pm.test('numeroCuenta coincide', () => pm.expect(body.numeroCuenta).to.eql(pm.collectionVariables.get('numeroCuenta')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuentas/{{numeroCuenta}}"
+          }
+        },
+
+        {
+          "name": "PUT /cuentas/:numeroCuenta — Actualizar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('tipoCuenta actualizado', () => pm.expect(pm.response.json().tipoCuenta).to.eql('CORRIENTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/cuentas/{{numeroCuenta}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"estado\": true\n}"
+            }
+          }
+        },
+
+        {
+          "name": "DELETE /cuentas/:numeroCuenta — Borrado lógico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/cuentas/{{numeroCuenta}}"
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "Movimientos",
+      "item": [
+
+        {
+          "name": "POST /movimientos — Depósito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('codeOperation', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "var body = pm.response.json();",
+                  "pm.test('valor correcto', () => pm.expect(body.valor).to.eql(500));",
+                  "pm.collectionVariables.set('movimientoId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/movimientos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"valor\": 500.00,\n  \"codeOperation\": \"{{$guid}}\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "POST /movimientos — Retiro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('valor negativo', () => pm.expect(pm.response.json().valor).to.be.lessThan(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/movimientos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"valor\": -200.00,\n  \"codeOperation\": \"{{$guid}}\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "POST /movimientos — Saldo insuficiente (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('mensaje de saldo', () => pm.expect(pm.response.json().message).to.include('Saldo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/movimientos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"valor\": -999999.00,\n  \"codeOperation\": \"{{$guid}}\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "GET /movimientos — Listar todos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Respuesta es arreglo', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos"
+          }
+        },
+
+        {
+          "name": "GET /movimientos/:id — Buscar por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ID coincide', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('movimientoId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos/{{movimientoId}}"
+          }
+        },
+
+        {
+          "name": "PUT /movimientos/:id — Actualizar valor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('valor actualizado', () => pm.expect(pm.response.json().valor).to.eql(250));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/movimientos/{{movimientoId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 250.00\n}"
+            }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "Reportes",
+      "item": [
+
+        {
+          "name": "GET /reportes — Estado de cuenta (rango por defecto)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "var body = pm.response.json();",
+                  "pm.test('Estructura paginada', () => {",
+                  "  pm.expect(body.page).to.be.a('number');",
+                  "  pm.expect(body.size).to.be.a('number');",
+                  "  pm.expect(body.total).to.be.a('number');",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "});",
+                  "if (body.data.length > 0) {",
+                  "  var first = body.data[0];",
+                  "  pm.test('Campos del reporte presentes', () => {",
+                  "    pm.expect(first.fecha).to.be.a('string');",
+                  "    pm.expect(first.nro_cuenta).to.be.a('string');",
+                  "    pm.expect(first.saldo_disponible).to.be.a('number');",
+                  "    pm.expect(first.cod_operacion).to.be.a('string');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reportes?clienteCode={{clienteCode}}&page=0&size=20",
+              "query": [
+                { "key": "clienteCode", "value": "{{clienteCode}}" },
+                { "key": "page",        "value": "0" },
+                { "key": "size",        "value": "20" }
+              ]
+            }
+          }
+        },
+
+        {
+          "name": "GET /reportes — Con rango de fechas personalizado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var end   = new Date().toISOString().slice(0,19);",
+                  "var start = new Date(Date.now() - 7*24*60*60*1000).toISOString().slice(0,19);",
+                  "pm.collectionVariables.set('fechaInicio', start);",
+                  "pm.collectionVariables.set('fechaFin', end);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reportes?clienteCode={{clienteCode}}&fechaInicio={{fechaInicio}}&fechaFin={{fechaFin}}&page=0&size=10",
+              "query": [
+                { "key": "clienteCode",  "value": "{{clienteCode}}" },
+                { "key": "fechaInicio",  "value": "{{fechaInicio}}" },
+                { "key": "fechaFin",     "value": "{{fechaFin}}" },
+                { "key": "page",         "value": "0" },
+                { "key": "size",         "value": "10" }
+              ]
+            }
+          }
+        },
+
+        {
+          "name": "GET /reportes — Sin clienteCode (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes"
+          }
+        },
+
+        {
+          "name": "GET /reportes — clienteCode inexistente (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reportes?clienteCode=CLIENTE_INEXISTENTE",
+              "query": [{ "key": "clienteCode", "value": "CLIENTE_INEXISTENTE" }]
+            }
+          }
+        }
+
+      ]
+    }
+
+  ]
+}
